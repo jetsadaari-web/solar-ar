@@ -121,7 +121,7 @@ function loadScript(urls) {
   return new Promise((resolve, reject) => {
     let i = 0;
     (function next() {
-      if (i >= urls.length) return reject(new Error('โหลดไม่สำเร็จ: ' + urls[0]));
+      if (i >= urls.length) return reject(new Error('ไฟล์ที่โหลดไม่ได้: ' + urls[0].split('/').pop()));
       const s = document.createElement('script');
       s.src = urls[i++];
       s.onload = resolve;
@@ -174,16 +174,21 @@ async function main() {
   // 3) โหลดไลบรารี (ล็อกเวอร์ชัน มี CDN สำรอง)
   say('กำลังโหลดไลบรารี AR...');
   try {
-    await loadScript([
-      'https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe.min.js',
-      'https://unpkg.com/aframe@1.5.0/dist/aframe.min.js'
-    ]);
-    await loadScript([
-      'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js',
-      'https://unpkg.com/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js'
-    ]);
+    // ลองหลายแหล่งตามลำดับ (ไฟล์ใน lib/ ถ้ามี -> CDN หลายเจ้า)
+    const AF = 'aframe@1.5.0/dist/aframe.min.js';
+    const MA = 'mind-ar@1.2.5/dist/mindar-image-aframe.prod.js';
+    const mirrors = f => [
+      'https://cdn.jsdelivr.net/npm/' + f,
+      'https://fastly.jsdelivr.net/npm/' + f,
+      'https://gcore.jsdelivr.net/npm/' + f,
+      'https://unpkg.com/' + f,
+      'https://cdn.statically.io/npm/' + f
+    ];
+    await loadScript(['./lib/aframe.min.js']
+      .concat(mirrors(AF), ['https://cdnjs.cloudflare.com/ajax/libs/aframe/1.5.0/aframe.min.js']));
+    await loadScript(['./lib/mindar-image-aframe.prod.js'].concat(mirrors(MA)));
   } catch (e) {
-    return say('โหลดไลบรารี AR ไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วรีโหลดหน้า', true);
+    return say('โหลดไลบรารี AR ไม่สำเร็จ<br><small>' + e.message + '</small>', true);
   }
   registerComponents();
 
