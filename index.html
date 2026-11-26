@@ -1,207 +1,376 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AR ระบบสุริยะจักรวาล</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: sans-serif; }
-  #info {
-    position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 10000;
-    background: rgba(0,0,0,.75); color: #fff; border-radius: 12px;
-    padding: 10px 14px; font-size: 15px; line-height: 1.4; text-align: center;
-  }
-  #info b { color: #ffd54f; font-size: 17px; }
-  #info.err { background: rgba(160,20,20,.92); }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>พุ่มดอกไม้น่ารัก AR 🌸</title>
+  <!-- A-Frame & AR.js เวอร์ชันเสถียร -->
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/3.4.8/aframe/build/aframe-ar.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: 'Kanit', sans-serif;
+    }
+
+    /* แถบข้อความด้านบน */
+    .top-hud {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.92);
+      color: #d63384;
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+      border: 2px solid #ffb3c6;
+    }
+
+    .status-text {
+      margin-top: 8px;
+      display: inline-block;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      transition: background 0.3s ease;
+    }
+
+    .status-text.found {
+      background: rgba(46, 184, 92, 0.88);
+    }
+
+    /* การ์ดด้านล่าง */
+    .bottom-hud {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      width: 90%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .info-card {
+      background: rgba(255, 250, 252, 0.94);
+      color: #4a3b47;
+      padding: 10px 16px;
+      border-radius: 16px;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+      border: 2px solid #ffc8dd;
+      width: 100%;
+      box-sizing: border-box;
+      display: none;
+    }
+
+    .info-card.show {
+      display: block;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .ar-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: transform 0.15s ease;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ar-btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-bloom {
+      background: linear-gradient(135deg, #ff758f, #ff8fa3);
+      color: #fff;
+      display: none;
+    }
+
+    .btn-bloom.show {
+      display: inline-flex;
+    }
+
+    .btn-target {
+      background: rgba(255, 255, 255, 0.92);
+      color: #495057;
+    }
+  </style>
+
+  <script>
+    // คอมโพเนนต์สร้างพุ่มดอกไม้ 3 มิติแบบน่ารัก
+    AFRAME.registerComponent('flower-bush', {
+      init: function () {
+        const root = this.el;
+
+        // 1. ฐานหญ้าสีเขียวพาสเทล
+        const grass = document.createElement('a-cylinder');
+        grass.setAttribute('position', '0 0.03 0');
+        grass.setAttribute('radius', '0.68');
+        grass.setAttribute('height', '0.06');
+        grass.setAttribute('color', '#80ed99');
+        root.appendChild(grass);
+
+        // หินตกแต่งเล็กๆ รอบฐาน
+        const pebbles = [
+          { pos: '-0.5 0.06 0.25', r: 0.06, c: '#ced4da' },
+          { pos: '0.48 0.06 0.3', r: 0.05, c: '#dee2e6' },
+          { pos: '0.45 0.06 -0.35', r: 0.065, c: '#adb5bd' },
+          { pos: '-0.46 0.06 -0.32', r: 0.05, c: '#dee2e6' }
+        ];
+        pebbles.forEach(p => {
+          const stone = document.createElement('a-sphere');
+          stone.setAttribute('position', p.pos);
+          stone.setAttribute('radius', p.r);
+          stone.setAttribute('scale', '1.2 0.65 1');
+          stone.setAttribute('color', p.c);
+          root.appendChild(stone);
+        });
+
+        // 2. กลุ่มทรงกลมสีเขียวประกอบเป็นพุ่มไม้ฟูน่ารัก
+        const foliage = [
+          { pos: '0 0.30 0', r: 0.34, c: '#52b788' },
+          { pos: '-0.26 0.22 0.16', r: 0.24, c: '#74c69d' },
+          { pos: '0.26 0.23 0.16', r: 0.24, c: '#40916c' },
+          { pos: '-0.23 0.24 -0.18', r: 0.25, c: '#40916c' },
+          { pos: '0.24 0.24 -0.18', r: 0.24, c: '#74c69d' },
+          { pos: '0 0.20 0.27', r: 0.21, c: '#52b788' },
+          { pos: '0 0.22 -0.26', r: 0.22, c: '#74c69d' },
+          { pos: '0 0.48 0', r: 0.24, c: '#95d5b2' }
+        ];
+
+        foliage.forEach(f => {
+          const leafBall = document.createElement('a-sphere');
+          leafBall.setAttribute('position', f.pos);
+          leafBall.setAttribute('radius', f.r);
+          leafBall.setAttribute('color', f.c);
+          leafBall.setAttribute('segments-width', '18');
+          leafBall.setAttribute('segments-height', '14');
+          root.appendChild(leafBall);
+        });
+
+        // 3. ฟังก์ชันสร้างดอกไม้น่ารัก 5 กลีบ
+        function createFlower(pos, rot, petalColor, scaleVal, delayMs) {
+          const flower = document.createElement('a-entity');
+          flower.setAttribute('position', pos);
+          flower.setAttribute('rotation', rot);
+          flower.setAttribute('scale', `${scaleVal} ${scaleVal} ${scaleVal}`);
+
+          // แอนิเมชันขยับเบ่งบานเบาๆ
+          flower.setAttribute('animation', `property: scale; from: ${scaleVal * 0.92} ${scaleVal * 0.92} ${scaleVal * 0.92}; to: ${scaleVal * 1.08} ${scaleVal * 1.08} ${scaleVal * 1.08}; dir: alternate; loop: true; dur: 1400; delay: ${delayMs}; easing: easeInOutSine`);
+
+          // กลีบดอก 5 กลีบ
+          for (let i = 0; i < 5; i++) {
+            const angle = (i * 72 * Math.PI) / 180;
+            const px = Math.cos(angle) * 0.068;
+            const pz = Math.sin(angle) * 0.068;
+
+            const petal = document.createElement('a-sphere');
+            petal.setAttribute('position', `${px.toFixed(3)} 0 ${pz.toFixed(3)}`);
+            petal.setAttribute('radius', '0.052');
+            petal.setAttribute('scale', '1 0.45 1');
+            petal.setAttribute('color', petalColor);
+            flower.appendChild(petal);
+          }
+
+          // เกสรสีเหลืองตรงกลาง
+          const center = document.createElement('a-sphere');
+          center.setAttribute('position', '0 0.018 0');
+          center.setAttribute('radius', '0.042');
+          center.setAttribute('scale', '1 0.7 1');
+          center.setAttribute('color', '#ffd166');
+          flower.appendChild(center);
+
+          root.appendChild(flower);
+        }
+
+        // วางดอกไม้สีพาสเทล 7 ดอกรอบพุ่มไม้
+        createFlower('0 0.72 0.02', '10 0 0', '#ff85a2', 1.15, 0);        // ชมพูบนสุด
+        createFlower('-0.28 0.44 0.24', '45 -35 15', '#ffd6e0', 1.0, 200); // ชมพูอ่อนซ้ายหน้า
+        createFlower('0.30 0.43 0.22', '45 35 -15', '#c77dff', 1.0, 400);  // ม่วงลาเวนเดอร์ขวาหน้า
+        createFlower('0.02 0.34 0.44', '65 0 0', '#ff99c8', 1.05, 600);    // ชมพูสดหน้าสุด
+        createFlower('-0.38 0.35 -0.08', '40 -80 20', '#72efdd', 0.95, 300); // มิ้นท์ด้านซ้าย
+        createFlower('0.38 0.36 -0.10', '40 80 -20', '#ffadad', 0.95, 500);  // พีชด้านขวา
+        createFlower('0 0.44 -0.38', '-55 0 0', '#fff0f3', 1.0, 700);      // ขาวอมชมพูด้านหลัง
+      }
+    });
+  </script>
 </head>
+
 <body>
-<div id="info">กำลังเตรียมระบบ AR...</div>
+  <!-- UI ด้านบน -->
+  <div class="top-hud">
+    <div class="badge">🌸 พุ่มดอกไม้น่ารัก AR (Cute Flower Bush)</div><br />
+    <div id="statusText" class="status-text">🔍 ส่องกล้องไปที่ภาพ Target เพื่อชมพุ่มดอกไม้</div>
+  </div>
 
-<template id="scene-tpl">
-<a-scene
-  mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0005; filterBeta: 10; missTolerance: 10; warmupTolerance: 5; uiScanning: yes; uiLoading: yes;"
-  color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
-  xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <!-- UI ด้านล่าง -->
+  <div class="bottom-hud">
+    <div id="infoCard" class="info-card">
+      🌼 <b>เกร็ดน่ารู้:</b> ดอกไม้สีสดใสช่วยดึงดูดผึ้งและผีเสื้อให้มาช่วยผสมเกสร ทำให้พุ่มไม้เติบโตและผลิดอกออกผลได้สมบูรณ์!
+    </div>
+    <div class="btn-row">
+      <button id="bloomBtn" class="ar-btn btn-bloom" onclick="triggerBloom()">✨ โปรยกลีบดอกไม้</button>
+      <a href="./target.html" target="_blank" class="ar-btn btn-target">🖼️ ดูภาพ Target</a>
+    </div>
+  </div>
 
-  <a-camera position="0 0 0" look-controls="enabled: false"
-    cursor="fuse: false; rayOrigin: mouse;" raycaster="far: 10000; objects: .clickable"></a-camera>
+  <!-- ฉาก AR -->
+  <a-scene
+    embedded
+    arjs="sourceType: webcam; debugUIEnabled: false;"
+    vr-mode-ui="enabled: false"
+    renderer="antialias: true; colorManagement: true;"
+  >
+    <!-- แสงสว่างนุ่มนวล -->
+    <a-light type="ambient" color="#ffffff" intensity="0.9"></a-light>
+    <a-light type="directional" color="#fff8e7" intensity="0.75" position="1 3 2"></a-light>
 
-  <a-entity mindar-image-target="targetIndex: 0">
-    <!-- จุดศูนย์กลางระบบสุริยะอยู่ตรงดวงอาทิตย์บนภาพ (ขยับเล็กน้อย) ลอยเหนือกระดาษนิดหน่อย -->
-    <a-entity position="-0.04 -0.027 0.06">
+    <!-- Marker Hiro -->
+    <a-marker id="hiroMarker" preset="hiro">
+      <!-- กลุ่มพุ่มดอกไม้ทั้งหมด -->
+      <a-entity id="bushContainer" position="0 0 0">
+        <a-entity flower-bush></a-entity>
 
-      <a-light type="ambient" intensity="0.8"></a-light>
-      <a-light type="point" intensity="3" distance="2" position="0 0 0"></a-light>
-
-      <!-- ดวงอาทิตย์ -->
-      <a-sphere class="clickable" radius="0.045" color="#ffb300"
-        material="shader: flat; color: #ffb300"
-        planet-info="name: ดวงอาทิตย์; fact: ดาวฤกษ์ใจกลางระบบ มวลประมาณ 99.8% ของทั้งระบบ"
-        animation="property: rotation; to: 0 0 360; dur: 20000; loop: true; easing: linear"></a-sphere>
-      <a-text value="Sun" align="center" width="0.4" position="0 0.07 0.02" color="#fff" billboard></a-text>
-
-      <!-- ดาวพุธ -->
-      <a-torus radius="0.09" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 4000; loop: true; easing: linear">
-        <a-sphere class="clickable" position="0.09 0 0" radius="0.008" color="#9e9e9e"
-          planet-info="name: ดาวพุธ; fact: ใกล้ดวงอาทิตย์สุด โคจรครบรอบใน 88 วัน"></a-sphere>
-      </a-entity>
-
-      <!-- ดาวศุกร์ -->
-      <a-torus radius="0.14" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 7000; loop: true; easing: linear">
-        <a-sphere class="clickable" position="0.14 0 0" radius="0.014" color="#e0b060"
-          planet-info="name: ดาวศุกร์; fact: ร้อนที่สุดในระบบสุริยะ (ประมาณ 465 °C) เพราะมีเมฆหนา"></a-sphere>
-      </a-entity>
-
-      <!-- โลก + ดวงจันทร์ -->
-      <a-torus radius="0.19" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 10000; loop: true; easing: linear">
-        <a-entity position="0.19 0 0">
-          <a-sphere class="clickable" radius="0.015" color="#2979ff"
-            planet-info="name: โลก; fact: บ้านของเรา มีดวงจันทร์ 1 ดวง และเป็นดาวเคราะห์ดวงเดียวที่รู้ว่ามีสิ่งมีชีวิต"></a-sphere>
-          <a-entity animation="property: rotation; to: 0 0 360; dur: 2500; loop: true; easing: linear">
-            <a-sphere position="0.03 0 0" radius="0.004" color="#dddddd"></a-sphere>
+        <!-- ผึ้งน้อยบินวนเหนือพุ่มดอกไม้ -->
+        <a-entity animation="property: rotation; from: 0 0 0; to: 0 360 0; loop: true; dur: 5500; easing: linear">
+          <a-entity
+            position="0.52 0.85 0"
+            animation="property: position; from: 0.52 0.82 0; to: 0.52 0.92 0; dir: alternate; loop: true; dur: 900; easing: easeInOutSine"
+          >
+            <a-sphere radius="0.045" scale="1 0.9 1.25" color="#ffb703"></a-sphere>
+            <a-cylinder position="0 0 0" rotation="90 0 0" radius="0.046" height="0.022" color="#2b2d42"></a-cylinder>
+            <a-sphere position="-0.035 0.04 0" radius="0.032" scale="1.2 0.25 0.8" color="#ffffff" opacity="0.85"></a-sphere>
+            <a-sphere position="0.035 0.04 0" radius="0.032" scale="1.2 0.25 0.8" color="#ffffff" opacity="0.85"></a-sphere>
           </a-entity>
         </a-entity>
-      </a-entity>
 
-      <!-- ดาวอังคาร -->
-      <a-torus radius="0.24" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 14000; loop: true; easing: linear">
-        <a-sphere class="clickable" position="0.24 0 0" radius="0.011" color="#e64a19"
-          planet-info="name: ดาวอังคาร; fact: ดาวเคราะห์สีแดง มีภูเขาไฟ Olympus Mons สูงที่สุดในระบบสุริยะ"></a-sphere>
-      </a-entity>
-
-      <!-- ดาวพฤหัสบดี -->
-      <a-torus radius="0.30" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 22000; loop: true; easing: linear">
-        <a-sphere class="clickable" position="0.30 0 0" radius="0.032" color="#d2a679"
-          planet-info="name: ดาวพฤหัสบดี; fact: ใหญ่ที่สุดในระบบสุริยะ เป็นดาวแก๊สยักษ์"></a-sphere>
-      </a-entity>
-
-      <!-- ดาวเสาร์ + วงแหวน -->
-      <a-torus radius="0.36" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 30000; loop: true; easing: linear">
-        <a-entity position="0.36 0 0">
-          <a-sphere class="clickable" radius="0.026" color="#e8d08a"
-            planet-info="name: ดาวเสาร์; fact: มีวงแหวนสวยงามที่สุด ประกอบด้วยน้ำแข็งและหินเป็นหลัก"></a-sphere>
-          <a-ring radius-inner="0.035" radius-outer="0.055" rotation="-60 0 0" side="double"
-            material="shader: flat; color: #c9b27a; side: double"></a-ring>
+        <!-- ผีเสื้อสีม่วงชมพูบินวนอีกฝั่ง -->
+        <a-entity animation="property: rotation; from: 0 360 0; to: 0 0 0; loop: true; dur: 7000; easing: linear">
+          <a-entity
+            position="-0.45 0.98 0"
+            animation="property: position; from: -0.45 0.95 0; to: -0.45 1.06 0; dir: alternate; loop: true; dur: 1100; easing: easeInOutSine"
+          >
+            <a-cylinder radius="0.012" height="0.07" rotation="90 0 0" color="#3c096c"></a-cylinder>
+            <a-box position="-0.035 0.01 0" rotation="0 0 20" width="0.065" height="0.005" depth="0.075" color="#ff70a6"></a-box>
+            <a-box position="0.035 0.01 0" rotation="0 0 -20" width="0.065" height="0.005" depth="0.075" color="#ff70a6"></a-box>
+          </a-entity>
         </a-entity>
+
+        <!-- กลุ่มกลีบดอกไม้ลอย (แสดงเวลาโต้ตอบ) -->
+        <a-entity id="sparkles"></a-entity>
       </a-entity>
+    </a-marker>
 
-      <!-- ดาวยูเรนัส -->
-      <a-torus radius="0.41" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 40000; loop: true; easing: linear">
-        <a-sphere class="clickable" position="0.41 0 0" radius="0.018" color="#7fe0e8"
-          planet-info="name: ดาวยูเรนัส; fact: หมุนตะแคงเกือบ 90 องศา เหมือนกลิ้งไปตามวงโคจร"></a-sphere>
-      </a-entity>
+    <a-entity camera></a-entity>
+  </a-scene>
 
-      <!-- ดาวเนปจูน -->
-      <a-torus radius="0.455" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
-      <a-entity animation="property: rotation; to: 0 0 360; dur: 50000; loop: true; easing: linear">
-        <a-sphere class="clickable" position="0.455 0 0" radius="0.017" color="#3f51b5"
-          planet-info="name: ดาวเนปจูน; fact: ไกลที่สุดจากดวงอาทิตย์ มีลมแรงที่สุดในระบบสุริยะ"></a-sphere>
-      </a-entity>
+  <script>
+    const marker = document.getElementById('hiroMarker');
+    const statusText = document.getElementById('statusText');
+    const infoCard = document.getElementById('infoCard');
+    const bloomBtn = document.getElementById('bloomBtn');
+    const bushContainer = document.getElementById('bushContainer');
+    const sparkles = document.getElementById('sparkles');
 
-    </a-entity>
-  </a-entity>
-</a-scene>
-</template>
-
-<script>
-const info = document.getElementById('info');
-const DEFAULT_MSG = 'ส่องกล้องไปที่ภาพ target แล้วแตะดาวเคราะห์เพื่อดูข้อมูล';
-function say(msg, isErr) { info.className = isErr ? 'err' : ''; info.innerHTML = msg; }
-
-// โหลดสคริปต์ โดยลองหลายแหล่ง (CDN สำรอง)
-function loadScript(urls) {
-  return new Promise((resolve, reject) => {
-    let i = 0;
-    (function next() {
-      if (i >= urls.length) return reject(new Error('ไฟล์ที่โหลดไม่ได้: ' + urls[0].split('/').pop()));
-      const s = document.createElement('script');
-      s.src = urls[i++];
-      s.onload = resolve;
-      s.onerror = () => { s.remove(); next(); };
-      document.head.appendChild(s);
-    })();
-  });
-}
-
-function registerComponents() {
-  // ป้ายชื่อหันหน้าเข้าหากล้องเสมอ
-  AFRAME.registerComponent('billboard', {
-    init() { this.q = new THREE.Quaternion(); this.pq = new THREE.Quaternion(); },
-    tick() {
-      const cam = this.el.sceneEl.camera; if (!cam) return;
-      cam.getWorldQuaternion(this.q);
-      this.el.object3D.parent.getWorldQuaternion(this.pq);
-      this.el.object3D.quaternion.copy(this.pq.invert().multiply(this.q));
-    }
-  });
-  // แตะดาวเคราะห์ -> แสดงข้อมูล
-  AFRAME.registerComponent('planet-info', {
-    schema: { name: {type: 'string'}, fact: {type: 'string'} },
-    init() {
-      this.el.addEventListener('click', () => {
-        say('<b>' + this.data.name + '</b><br>' + this.data.fact);
-      });
-    }
-  });
-}
-
-async function main() {
-  // 1) ตรวจสภาพแวดล้อมก่อน
-  if (location.protocol === 'file:') {
-    return say('เปิดจากไฟล์ในเครื่องไม่ได้ ต้องเปิดผ่านลิงก์ https:// (เช่น GitHub Pages)', true);
-  }
-  if (!window.isSecureContext) {
-    return say('หน้านี้ไม่ใช่ https จึงเปิดกล้องไม่ได้ กรุณาใช้ลิงก์ https://', true);
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    return say('เบราว์เซอร์นี้เปิดกล้องไม่ได้ (อาจเป็นเบราว์เซอร์ในแอป LINE/Facebook) กรุณาเปิดลิงก์ด้วย Chrome หรือ Safari', true);
-  }
-  // 2) ตรวจว่ามีไฟล์ targets.mind จริง
-  try {
-    const r = await fetch('./targets.mind', { method: 'HEAD', cache: 'no-store' });
-    if (!r.ok) throw new Error(r.status);
-  } catch (e) {
-    return say('หาไฟล์ targets.mind ไม่เจอ ต้องอัปโหลดไว้โฟลเดอร์เดียวกับ index.html และชื่อตัวพิมพ์เล็กตรงกัน', true);
-  }
-  // 3) โหลดไลบรารี (ล็อกเวอร์ชัน มี CDN สำรอง)
-  say('กำลังโหลดไลบรารี AR...');
-  try {
-    // ลองหลายแหล่งตามลำดับ (ไฟล์ใน lib/ ถ้ามี -> CDN หลายเจ้า)
-    const AF = 'aframe@1.5.0/dist/aframe.min.js';
-    const MA = 'mind-ar@1.2.5/dist/mindar-image-aframe.prod.js';
-    const mirrors = f => [
-      'https://cdn.jsdelivr.net/npm/' + f,
-      'https://fastly.jsdelivr.net/npm/' + f,
-      'https://gcore.jsdelivr.net/npm/' + f,
-      'https://unpkg.com/' + f,
-      'https://cdn.statically.io/npm/' + f
+    const facts = [
+      '🌼 <b>เกร็ดน่ารู้:</b> ดอกไม้สีสดใสช่วยดึงดูดผึ้งและผีเสื้อให้มาช่วยผสมเกสร ทำให้พุ่มไม้เติบโตได้สมบูรณ์!',
+      '🦋 <b>รู้หรือไม่:</b> ผีเสื้อสามารถรับรู้รสชาติหวานของน้ำหวานจากเกสรดอกไม้ได้ด้วยขาของมัน!',
+      '🐝 <b>เพื่อนตัวจิ๋ว:</b> ผึ้ง 1 ตัวสามารถบินไปตอมดอกไม้ได้มากถึง 50–100 ดอกในการออกหาอาหาร 1 ครั้ง!',
+      '🌸 <b>ธรรมชาติบำบัด:</b> การมองดูต้นไม้และดอกไม้สีสันสดใสช่วยลดความเครียดและเพิ่มความสดชื่นให้สมองได้!'
     ];
-    await loadScript(['./lib/aframe.min.js']
-      .concat(mirrors(AF), ['https://cdnjs.cloudflare.com/ajax/libs/aframe/1.5.0/aframe.min.js']));
-    await loadScript(['./lib/mindar-image-aframe.prod.js'].concat(mirrors(MA)));
-  } catch (e) {
-    return say('โหลดไลบรารี AR ไม่สำเร็จ<br><small>' + e.message + '</small>', true);
-  }
-  registerComponents();
+    let factIndex = 0;
 
-  // 4) สร้างฉาก AR
-  say('กำลังเปิดกล้อง กรุณากด "อนุญาต" การใช้กล้อง...');
-  const tpl = document.getElementById('scene-tpl');
-  document.body.appendChild(tpl.content.cloneNode(true));
-  const scene = document.querySelector('a-scene');
-  scene.addEventListener('arReady', () => say(DEFAULT_MSG));
-  scene.addEventListener('arError', () =>
-    say('เปิดกล้องไม่สำเร็จ ตรวจสอบว่าอนุญาตกล้องให้เบราว์เซอร์แล้ว แล้วรีโหลดหน้า', true));
-}
-main();
-</script>
+    marker.addEventListener('markerFound', () => {
+      statusText.textContent = '✨ พบ Target แล้ว! ชมพุ่มดอกไม้ 3 มิติได้เลย';
+      statusText.classList.add('found');
+      infoCard.classList.add('show');
+      bloomBtn.classList.add('show');
+    });
+
+    marker.addEventListener('markerLost', () => {
+      statusText.textContent = '🔍 ส่องกล้องไปที่ภาพ Target เพื่อชมพุ่มดอกไม้';
+      statusText.classList.remove('found');
+      infoCard.classList.remove('show');
+      bloomBtn.classList.remove('show');
+    });
+
+    function triggerBloom() {
+      // เปลี่ยนเกร็ดความรู้ถัดไป
+      factIndex = (factIndex + 1) % facts.length;
+      infoCard.innerHTML = facts[factIndex];
+
+      // เด้งดึ๋งพุ่มดอกไม้
+      bushContainer.removeAttribute('animation__pop');
+      setTimeout(() => {
+        bushContainer.setAttribute(
+          'animation__pop',
+          'property: scale; from: 1 1 1; to: 1.15 1.15 1.15; dir: alternate; loop: 1; dur: 220; easing: easeOutQuad'
+        );
+      }, 10);
+
+      // โปรยกลีบดอกไม้ลอยขึ้น
+      sparkles.innerHTML = '';
+      const colors = ['#ff85a2', '#ffd166', '#c77dff', '#72efdd', '#ffadad'];
+      for (let i = 0; i < 12; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 0.2 + Math.random() * 0.45;
+        const sx = (Math.cos(angle) * dist).toFixed(2);
+        const sz = (Math.sin(angle) * dist).toFixed(2);
+        const endY = (1.1 + Math.random() * 0.6).toFixed(2);
+
+        const petal = document.createElement('a-sphere');
+        petal.setAttribute('radius', '0.03');
+        petal.setAttribute('scale', '1 0.4 1.3');
+        petal.setAttribute('color', colors[i % colors.length]);
+        petal.setAttribute('position', `${sx} 0.4 ${sz}`);
+        petal.setAttribute(
+          'animation',
+          `property: position; from: ${sx} 0.4 ${sz}; to: ${sx} ${endY} ${sz}; dur: 1300; easing: easeOutCubic`
+        );
+        petal.setAttribute(
+          'animation__fade',
+          'property: scale; from: 1 0.4 1.3; to: 0 0 0; delay: 750; dur: 550'
+        );
+        sparkles.appendChild(petal);
+      }
+    }
+  </script>
 </body>
 </html>

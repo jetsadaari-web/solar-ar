@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ภาพ Target - พุ่มดอกไม้น่ารัก AR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      font-family: 'Kanit', sans-serif;
+      background: #fff5f8;
+      color: #4a3b47;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      color: #d63384;
+      text-align: center;
+    }
+
+    p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      text-align: center;
+      color: #6c5b68;
+      max-width: 480px;
+    }
+
+    .canvas-wrap {
+      background: #fff;
+      padding: 12px;
+      border-radius: 20px;
+      box-shadow: 0 10px 28px rgba(214, 51, 132, 0.14);
+      max-width: 420px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 22px;
+      font-family: 'Kanit', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      transition: transform 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-download {
+      background: linear-gradient(135deg, #ff758f, #d63384);
+      color: #fff;
+    }
+
+    .btn-scan {
+      background: #ffffff;
+      color: #d63384;
+      border: 2px solid #ffb3c6;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      h1, p, .actions { display: none; }
+      .canvas-wrap { box-shadow: none; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <h1>🌸 ภาพ Target สำหรับสแกน AR</h1>
+  <p>กดปุ่ม <b>"ดาวน์โหลดภาพ Target (.PNG)"</b> เพื่อบันทึกภาพไปส่งงาน หรือเปิดค้างไว้บนหน้าจอคอมแล้วเอามือถือส่องสแกนที่หน้าหลักได้เลย</p>
+
+  <div class="canvas-wrap">
+    <canvas id="targetCanvas" width="900" height="1120"></canvas>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-download" onclick="downloadTarget()">📥 ดาวน์โหลดภาพ Target (.PNG)</button>
+    <a href="./index.html" class="btn btn-scan">📷 เปิดหน้าสแกน AR</a>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('targetCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawCardBase() {
+      // พื้นหลังพาสเทลครีมชมพู
+      const grad = ctx.createLinearGradient(0, 0, 0, 1120);
+      grad.addColorStop(0, '#fff0f5');
+      grad.addColorStop(1, '#e8f8f0');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 900, 1120);
+
+      // กรอบเส้นประน่ารัก
+      ctx.strokeStyle = '#ff9ebb';
+      ctx.lineWidth = 8;
+      ctx.setLineDash([18, 14]);
+      ctx.strokeRect(28, 28, 844, 1064);
+      ctx.setLineDash([]);
+
+      // หัวข้อด้านบน
+      ctx.fillStyle = '#d63384';
+      ctx.font = 'bold 46px Kanit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Cute Flower Bush AR', 450, 108);
+
+      ctx.fillStyle = '#6d597a';
+      ctx.font = '28px Kanit, sans-serif';
+      ctx.fillText('ส่องกล้องมือถือมาที่กรอบตรงกลางเพื่อชมพุ่มดอกไม้ 3 มิติ', 450, 156);
+
+      // วาดพุ่มดอกไม้น่ารักๆ ด้านล่างเป็นการ์ดตกแต่ง
+      drawCuteBush(160, 995, 1.0);
+      drawCuteBush(450, 985, 1.25);
+      drawCuteBush(740, 995, 1.0);
+
+      // ดอกไม้เล็กตกแต่งมุมบน
+      drawFlower(95, 95, 22, '#ff85a2');
+      drawFlower(805, 95, 22, '#c77dff');
+
+      // พื้นที่สีขาวรอบ Marker (สำคัญมาก! ห้ามให้ลายทับเข้ามา เพื่อให้สแกนติด 100%)
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0,0,0,0.1)';
+      ctx.shadowBlur = 20;
+      ctx.fillRect(140, 200, 620, 620);
+      ctx.shadowBlur = 0;
+    }
+
+    function drawCuteBush(cx, cy, s) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(s, s);
+
+      // ใบพุ่มไม้หลายวง
+      const blobs = [
+        { x: -75, y: 10, r: 58, c: '#74c69d' },
+        { x: 75, y: 10, r: 58, c: '#74c69d' },
+        { x: -40, y: -32, r: 62, c: '#52b788' },
+        { x: 42, y: -30, r: 60, c: '#52b788' },
+        { x: 0, y: -55, r: 65, c: '#95d5b2' },
+        { x: 0, y: 12, r: 66, c: '#52b788' }
+      ];
+      blobs.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = b.c;
+        ctx.fill();
+      });
+
+      // ดอกไม้น่ารักบนพุ่ม
+      drawFlower(-55, -20, 17, '#ff85a2');
+      drawFlower(0, -58, 19, '#ffd6e0');
+      drawFlower(55, -18, 17, '#c77dff');
+      drawFlower(-12, 12, 16, '#72efdd');
+      drawFlower(35, 18, 15, '#ffadad');
+
+      ctx.restore();
+    }
+
+    function drawFlower(x, y, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      for (let i = 0; i < 5; i++) {
+        const a = (i * Math.PI * 2) / 5;
+        ctx.beginPath();
+        ctx.arc(Math.cos(a) * size * 0.75, Math.sin(a) * size * 0.75, size * 0.58, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd166';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawCardBase();
+
+    // โหลดภาพ Hiro Marker มาตรฐานวางตรงกลาง
+    const hiroImg = new Image();
+    hiroImg.crossOrigin = 'anonymous';
+    hiroImg.onload = function () {
+      ctx.drawImage(hiroImg, 200, 260, 500, 500);
+    };
+    hiroImg.onerror = function () {
+      // Fallback เผื่อ CDN แรกช้า
+      const fallback = new Image();
+      fallback.crossOrigin = 'anonymous';
+      fallback.onload = function () {
+        ctx.drawImage(fallback, 200, 260, 500, 500);
+      };
+      fallback.src = 'https://raw.githubusercontent.com/AR-js-org/AR.js/master/data/images/hiro.png';
+    };
+    hiroImg.src = 'https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@master/data/images/hiro.png';
+
+    function downloadTarget() {
+      const link = document.createElement('a');
+      link.download = 'target-flower-bush.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+  </script>
+</body>
+</html>
