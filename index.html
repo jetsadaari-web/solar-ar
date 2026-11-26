@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>AR ระบบสุริยะจักรวาล</title>
+<!-- ไลบรารี (ล็อกเวอร์ชัน) -->
+<script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<style>
+  body { margin: 0; overflow: hidden; font-family: sans-serif; }
+  #info {
+    position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 10;
+    background: rgba(0,0,0,.7); color: #fff; border-radius: 12px;
+    padding: 10px 14px; font-size: 15px; line-height: 1.4; text-align: center;
+  }
+  #info b { color: #ffd54f; font-size: 17px; }
+</style>
+</head>
+<body>
+<div id="info">ส่องกล้องไปที่ภาพ target แล้วแตะดาวเคราะห์เพื่อดูข้อมูล</div>
+
+<script>
+// ทำให้ป้ายชื่อหันหน้าเข้าหากล้องเสมอ
+AFRAME.registerComponent('billboard', {
+  init() {
+    this.q = new THREE.Quaternion(); this.pq = new THREE.Quaternion();
+  },
+  tick() {
+    const cam = this.el.sceneEl.camera; if (!cam) return;
+    cam.getWorldQuaternion(this.q);
+    this.el.object3D.parent.getWorldQuaternion(this.pq);
+    this.el.object3D.quaternion.copy(this.pq.invert().multiply(this.q));
+  }
+});
+
+// แตะดาวเคราะห์ -> แสดงข้อมูล
+AFRAME.registerComponent('planet-info', {
+  schema: { name: {type: 'string'}, fact: {type: 'string'} },
+  init() {
+    this.el.addEventListener('click', () => {
+      document.getElementById('info').innerHTML =
+        '<b>' + this.data.name + '</b><br>' + this.data.fact;
+    });
+  }
+});
+</script>
+
+<a-scene
+  mindar-image="imageTargetSrc: ./targets.mind; filterMinCF: 0.0005; filterBeta: 10; missTolerance: 10; warmupTolerance: 5; uiScanning: yes; uiLoading: yes;"
+  color-space="sRGB" renderer="colorManagement: true, physicallyCorrectLights"
+  cursor="rayOrigin: mouse; fuse: false" raycaster="objects: .clickable"
+  vr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+  <!-- target index 0 = ภาพ target.png -->
+  <a-entity mindar-image-target="targetIndex: 0">
+    <!-- จุดศูนย์กลางระบบสุริยะอยู่ตรงดวงอาทิตย์บนภาพ (ขยับเล็กน้อย) ลอยเหนือกระดาษนิดหน่อย -->
+    <a-entity position="-0.04 -0.027 0.06">
+
+      <a-light type="ambient" intensity="0.8"></a-light>
+      <a-light type="point" intensity="3" distance="2" position="0 0 0"></a-light>
+
+      <!-- ดวงอาทิตย์ -->
+      <a-sphere class="clickable" radius="0.045" color="#ffb300"
+        material="shader: flat; color: #ffb300"
+        planet-info="name: ดวงอาทิตย์; fact: ดาวฤกษ์ใจกลางระบบ มวลประมาณ 99.8% ของทั้งระบบ"
+        animation="property: rotation; to: 0 0 360; dur: 20000; loop: true; easing: linear"></a-sphere>
+      <a-text value="Sun" align="center" width="0.4" position="0 0.07 0.02" color="#fff" billboard></a-text>
+
+      <!-- ดาวพุธ -->
+      <a-torus radius="0.09" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 4000; loop: true; easing: linear">
+        <a-sphere class="clickable" position="0.09 0 0" radius="0.008" color="#9e9e9e"
+          planet-info="name: ดาวพุธ; fact: ใกล้ดวงอาทิตย์สุด โคจรครบรอบใน 88 วัน"></a-sphere>
+      </a-entity>
+
+      <!-- ดาวศุกร์ -->
+      <a-torus radius="0.14" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 7000; loop: true; easing: linear">
+        <a-sphere class="clickable" position="0.14 0 0" radius="0.014" color="#e0b060"
+          planet-info="name: ดาวศุกร์; fact: ร้อนที่สุดในระบบสุริยะ (ประมาณ 465 °C) เพราะมีเมฆหนา"></a-sphere>
+      </a-entity>
+
+      <!-- โลก + ดวงจันทร์ -->
+      <a-torus radius="0.19" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 10000; loop: true; easing: linear">
+        <a-entity position="0.19 0 0">
+          <a-sphere class="clickable" radius="0.015" color="#2979ff"
+            planet-info="name: โลก; fact: บ้านของเรา มีดวงจันทร์ 1 ดวง และเป็นดาวเคราะห์ดวงเดียวที่รู้ว่ามีสิ่งมีชีวิต"></a-sphere>
+          <a-entity animation="property: rotation; to: 0 0 360; dur: 2500; loop: true; easing: linear">
+            <a-sphere position="0.03 0 0" radius="0.004" color="#dddddd"></a-sphere>
+          </a-entity>
+        </a-entity>
+      </a-entity>
+
+      <!-- ดาวอังคาร -->
+      <a-torus radius="0.24" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 14000; loop: true; easing: linear">
+        <a-sphere class="clickable" position="0.24 0 0" radius="0.011" color="#e64a19"
+          planet-info="name: ดาวอังคาร; fact: ดาวเคราะห์สีแดง มีภูเขาไฟ Olympus Mons สูงที่สุดในระบบสุริยะ"></a-sphere>
+      </a-entity>
+
+      <!-- ดาวพฤหัสบดี -->
+      <a-torus radius="0.30" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 22000; loop: true; easing: linear">
+        <a-sphere class="clickable" position="0.30 0 0" radius="0.032" color="#d2a679"
+          planet-info="name: ดาวพฤหัสบดี; fact: ใหญ่ที่สุดในระบบสุริยะ เป็นดาวแก๊สยักษ์"></a-sphere>
+      </a-entity>
+
+      <!-- ดาวเสาร์ + วงแหวน -->
+      <a-torus radius="0.36" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 30000; loop: true; easing: linear">
+        <a-entity position="0.36 0 0">
+          <a-sphere class="clickable" radius="0.026" color="#e8d08a"
+            planet-info="name: ดาวเสาร์; fact: มีวงแหวนสวยงามที่สุด ประกอบด้วยน้ำแข็งและหินเป็นหลัก"></a-sphere>
+          <a-ring radius-inner="0.035" radius-outer="0.055" rotation="-60 0 0" side="double"
+            material="shader: flat; color: #c9b27a; side: double"></a-ring>
+        </a-entity>
+      </a-entity>
+
+      <!-- ดาวยูเรนัส -->
+      <a-torus radius="0.41" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 40000; loop: true; easing: linear">
+        <a-sphere class="clickable" position="0.41 0 0" radius="0.018" color="#7fe0e8"
+          planet-info="name: ดาวยูเรนัส; fact: หมุนตะแคงเกือบ 90 องศา เหมือนกลิ้งไปตามวงโคจร"></a-sphere>
+      </a-entity>
+
+      <!-- ดาวเนปจูน -->
+      <a-torus radius="0.455" radius-tubular="0.0012" material="shader: flat; color: #bbb; opacity: 0.6; transparent: true"></a-torus>
+      <a-entity animation="property: rotation; to: 0 0 360; dur: 50000; loop: true; easing: linear">
+        <a-sphere class="clickable" position="0.455 0 0" radius="0.017" color="#3f51b5"
+          planet-info="name: ดาวเนปจูน; fact: ไกลที่สุดจากดวงอาทิตย์ มีลมแรงที่สุดในระบบสุริยะ"></a-sphere>
+      </a-entity>
+
+    </a-entity>
+  </a-entity>
+</a-scene>
+</body>
+</html>
